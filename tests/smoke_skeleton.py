@@ -7,6 +7,7 @@ from __future__ import annotations
 import shutil
 import sys
 import time
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,8 +22,15 @@ from core.state import CatState, StateMachine          # noqa: E402
 from security.approval import ApprovalGate             # noqa: E402
 from security.audit import AuditLog                    # noqa: E402
 from security.policy import TrustPolicy                # noqa: E402
+from skills.calendar.add import AddEventSkill          # noqa: E402
+from skills.calendar.today import TodayEventsSkill     # noqa: E402
+from skills.documents.read import ReadDocumentSkill    # noqa: E402
+from skills.documents.write import WriteDocumentSkill  # noqa: E402
 from skills.files.list import ListFilesSkill           # noqa: E402
+from skills.files.organize import OrganizeFilesSkill   # noqa: E402
 from skills.registry import SkillRegistry              # noqa: E402
+from skills.spreadsheet.analyze import AnalyzeSpreadsheetSkill  # noqa: E402
+from skills.spreadsheet.groupby import GroupBySkill    # noqa: E402
 
 
 class EchoSkill(Skill):
@@ -56,18 +64,23 @@ class FakeLLM:
         return LLMResponse(content=self._content if json_mode else self._chat)
 
 
+OPEN_MEMORIES: list = []
+
+
 def make_agent(tmp: Path, plan_json: str, chat: str = "喵~") -> Agent:
     reg = SkillRegistry()
     reg.register(EchoSkill())
     reg.register(ApproveMeSkill())
     reg.register(ListFilesSkill())
+    mem = FactMemory(tmp / "agent-memory.sqlite")
+    OPEN_MEMORIES.append(mem)
     return Agent(
         llm=FakeLLM(plan_json, chat_content=chat),
         registry=reg,
         policy=TrustPolicy(ROOT / "config" / "trust_levels.yaml"),
         gate=ApprovalGate(),
         audit=AuditLog(tmp / "agent-audit.jsonl"),
-        memory=FactMemory(tmp / "agent-memory.sqlite"),
+        memory=mem,
         sm=StateMachine(),
     )
 
@@ -189,12 +202,68 @@ def main() -> None:
     resp = make_agent(tmp, '{"steps":[]}', chat="喵~ 你好呀").handle("打个招呼")
     assert resp["type"] == "text" and resp["message"] == "喵~ 你好呀"
 
+    # 14) documents 读写 + 覆盖备份 + 回滚
+    (tmp / "docs").mkdir()
+    doc_path = tmp / "docs" / "note.md"
+    r = WriteDocumentSkill().run({"path": str(doc_path),
+                                  "content": "悠米周报\n完成 S2"})
+    assert r.ok and doc_path.exists()
+    assert ReadDocumentSkill().run(
+        {"path": str(doc_path)}).data["content"].startswith("悠米周报")
+    original = doc_path.read_text(encoding="utf-8")
+    r2 = WriteDocumentSkill().run({"path": str(doc_path), "content": "覆盖内容"})
+    assert doc_path.read_text(encoding="utf-8") == "覆盖内容"
+    assert doc_path.with_suffix(".md.bak").exists()
+    r2.rollback()
+    assert doc_path.read_text(encoding="utf-8") == original
+
+    # 15) spreadsheet 分析 + 分组 + 产物回滚
+    csv_path = tmp / "sales.csv"
+    csv_path.write_text(
+        "region,product,amount\n华东,A,100\n华东,B,200\n华南,A,300\n",
+        encoding="utf-8-sig")
+    a = AnalyzeSpreadsheetSkill().run({"path": str(csv_path)})
+    assert a.ok and a.data["rows"] == 3 and "amount" in a.data["stats"]
+    out = tmp / "sales_by_region.csv"
+    g = GroupBySkill().run({"path": str(csv_path), "group_by": "region",
+                            "value_col": "amount", "agg": "sum",
+                            "output": str(out)})
+    assert g.ok and out.exists()
+    g.rollback()
+    assert not out.exists()
+
+    # 16) files.organize 归档 + 回滚
+    inbox = tmp / "inbox"
+    inbox.mkdir()
+    for name in ("a.txt", "b.txt", "c.pdf"):
+        (inbox / name).write_text("x", encoding="utf-8")
+    o = OrganizeFilesSkill().run({"path": str(inbox)})
+    assert o.ok and (inbox / "txt" / "a.txt").exists()
+    assert (inbox / "pdf" / "c.pdf").exists()
+    o.rollback()
+    assert (inbox / "a.txt").exists() and not (inbox / "txt").exists()
+
+    # 17) calendar 添加日程 + 今日查询 + 回滚
+    cal = tmp / "calendar.ics"
+    ev = AddEventSkill().run({"path": str(cal), "summary": "周会",
+                              "date": date.today().isoformat(), "time": "10:00"})
+    assert ev.ok
+    t = TodayEventsSkill().run({"path": str(cal)})
+    assert t.ok and any(e["summary"] == "周会" for e in t.data["events"])
+    ev.rollback()
+    assert not cal.exists()
+
+    for m in OPEN_MEMORIES:
+        m.close()
     shutil.rmtree(tmp, ignore_errors=True)
 
     print("冒烟测试全部通过 [OK]")
     print("  · 策略引擎 / 注册表 / 审计 / 状态机 / 审批门 / 记忆 / 规划器 [OK]")
     print("  · files.list 技能: 正常 + 异常路径 [OK]")
     print("  · Agent: T3 自动执行+审计 / T4 批准与驳回 / 错误路径 [OK]")
+    print("  · documents 读写/备份/回滚 · spreadsheet 分析/分组/回滚 [OK]")
+    print("  · files.organize 归档/回滚 · calendar 添加/查询/回滚 [OK]")
+    print("  · search.web 为网络技能，冒烟测试不触网（e2e 验证） [SKIP]")
 
 
 if __name__ == "__main__":

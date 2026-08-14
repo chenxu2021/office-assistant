@@ -17,13 +17,32 @@ from core.state import StateMachine
 from security.approval import ApprovalGate
 from security.audit import AuditLog
 from security.policy import TrustPolicy
+from skills.calendar.add import AddEventSkill
+from skills.calendar.today import TodayEventsSkill
+from skills.documents.read import ReadDocumentSkill
+from skills.documents.write import WriteDocumentSkill
 from skills.files.list import ListFilesSkill
+from skills.files.organize import OrganizeFilesSkill
 from skills.registry import SkillRegistry
+from skills.search.web import WebSearchSkill
+from skills.spreadsheet.analyze import AnalyzeSpreadsheetSkill
+from skills.spreadsheet.groupby import GroupBySkill
 
 ROOT = Path(__file__).resolve().parent
 
 registry = SkillRegistry()
-registry.register(ListFilesSkill())
+for skill in (
+    ListFilesSkill(),
+    OrganizeFilesSkill(),
+    ReadDocumentSkill(),
+    WriteDocumentSkill(),
+    AnalyzeSpreadsheetSkill(),
+    GroupBySkill(),
+    WebSearchSkill(),
+    TodayEventsSkill(),
+    AddEventSkill(),
+):
+    registry.register(skill)
 
 agent = Agent(
     llm=OpenAICompatClient(),
