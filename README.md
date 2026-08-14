@@ -39,10 +39,11 @@ office-assistant/
 ## 快速开始
 
 ```powershell
-# P1 开发启动后：
-cp config/settings.example.yaml config/settings.yaml   # 填写密钥环境变量
-uv sync                                                  # 安装依赖
-uv run python -m core                                    # 启动（占位）
+uv sync                                                  # 安装依赖（首次）
+# 密钥走环境变量 DEEPSEEK_API_KEY（已配置）
+uv run uvicorn server:app --host 127.0.0.1 --port 8000   # 启动悠米
+# 浏览器打开 http://127.0.0.1:8000
+# 测试：uv run python tests/smoke_skeleton.py / tests/server_smoke.py
 ```
 
 ## 工程铁律

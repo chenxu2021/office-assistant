@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from typing import Callable
 
 from core.llm import LLMClient
 
 _SYSTEM_PROMPT = (
     "你是任务规划器。把用户指令拆解为技能调用步骤，只输出 JSON，"
     '格式：{"steps":[{"skill":"<技能名>","params":{...},"note":"<说明>"}]}。'
+    "只能从可用技能清单中选择 skill，指令无法用技能完成时输出空 steps。"
 )
 
 
@@ -33,13 +35,20 @@ class Plan:
 
 
 class Planner:
-    def __init__(self, llm: LLMClient) -> None:
+    def __init__(self, llm: LLMClient,
+                 skill_catalog: Callable[[], list[dict]] | None = None) -> None:
         self._llm = llm
+        self._catalog = skill_catalog
 
     def plan(self, instruction: str) -> Plan:
+        system = _SYSTEM_PROMPT
+        if self._catalog:
+            catalog = self._catalog()
+            system += ("\n可用技能清单：\n"
+                       + json.dumps(catalog, ensure_ascii=False))
         resp = self._llm.chat(
             [
-                {"role": "system", "content": _SYSTEM_PROMPT},
+                {"role": "system", "content": system},
                 {"role": "user", "content": instruction},
             ],
             json_mode=True,

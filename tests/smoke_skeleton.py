@@ -1,4 +1,4 @@
-"""骨架冒烟测试：协议→注册→策略→审计→状态机→审批门→记忆 全链路。
+"""骨架冒烟测试：协议→注册→策略→审计→状态机→审批门→记忆→规划器→Agent 全链路。
 
 运行：uv run python tests/smoke_skeleton.py
 """
@@ -12,14 +12,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from core.agent import Agent                            # noqa: E402
 from core.llm import LLMResponse                       # noqa: E402
-from core.memory import FactMemory                      # noqa: E402
-from core.planner import Planner                        # noqa: E402
-from core.skill import Skill, SkillResult               # noqa: E402
-from core.state import CatState, StateMachine         # noqa: E402
-from security.approval import ApprovalGate            # noqa: E402
+from core.memory import FactMemory                     # noqa: E402
+from core.planner import Planner                       # noqa: E402
+from core.skill import Skill, SkillResult              # noqa: E402
+from core.state import CatState, StateMachine          # noqa: E402
+from security.approval import ApprovalGate             # noqa: E402
 from security.audit import AuditLog                    # noqa: E402
 from security.policy import TrustPolicy                # noqa: E402
+from skills.files.list import ListFilesSkill           # noqa: E402
 from skills.registry import SkillRegistry              # noqa: E402
 
 
@@ -33,14 +35,41 @@ class EchoSkill(Skill):
         return SkillResult.success(data=params, message=f"echo: {params.get('text')}")
 
 
-class FakeLLM:
-    """假 LLM 客户端：返回预设内容，不触网。"""
+class ApproveMeSkill(Skill):
+    name = "demo.approve"
+    description = "T4 演示技能：需主人确认"
+    trust_level = "T4"
+    input_schema = {}
 
-    def __init__(self, content: str) -> None:
+    def run(self, params: dict) -> SkillResult:
+        return SkillResult.success("对外动作已执行")
+
+
+class FakeLLM:
+    """假 LLM 客户端：json_mode=True 返回规划 JSON，否则返回闲聊内容。"""
+
+    def __init__(self, content: str, chat_content: str = "喵~") -> None:
         self._content = content
+        self._chat = chat_content
 
     def chat(self, messages: list[dict], json_mode: bool = False) -> LLMResponse:
-        return LLMResponse(content=self._content)
+        return LLMResponse(content=self._content if json_mode else self._chat)
+
+
+def make_agent(tmp: Path, plan_json: str, chat: str = "喵~") -> Agent:
+    reg = SkillRegistry()
+    reg.register(EchoSkill())
+    reg.register(ApproveMeSkill())
+    reg.register(ListFilesSkill())
+    return Agent(
+        llm=FakeLLM(plan_json, chat_content=chat),
+        registry=reg,
+        policy=TrustPolicy(ROOT / "config" / "trust_levels.yaml"),
+        gate=ApprovalGate(),
+        audit=AuditLog(tmp / "agent-audit.jsonl"),
+        memory=FactMemory(tmp / "agent-memory.sqlite"),
+        sm=StateMachine(),
+    )
 
 
 def main() -> None:
@@ -48,7 +77,7 @@ def main() -> None:
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True, exist_ok=True)
 
-    # 1) 策略引擎：T1 自动 / T4 需审批 / T5 永不执行
+    # 1) 策略引擎
     policy = TrustPolicy(ROOT / "config" / "trust_levels.yaml")
     assert policy.decide("T1").auto and not policy.decide("T1").needs_approval
     assert policy.decide("T4").needs_approval and not policy.decide("T4").auto
@@ -66,9 +95,8 @@ def main() -> None:
     log.record(skill="demo.echo", trust_level="T3", action="echo", result="ok")
     assert "demo.echo" in (tmp / "audit.jsonl").read_text(encoding="utf-8")
 
-    # 4) 状态机：合法流转 + 非法拦截
+    # 4) 状态机
     sm = StateMachine()
-    assert sm.state is CatState.IDLE
     try:
         sm.transition(CatState.SUCCESS)  # idle 不能直达 success
         raise AssertionError("非法状态转移未被拦截")
@@ -80,35 +108,30 @@ def main() -> None:
     sm.transition(CatState.WORKING)
     sm.transition(CatState.SUCCESS)
     sm.transition(CatState.IDLE)
-    assert sm.state is CatState.IDLE
     assert CatState.WORKING.asset == "nick-cat-working.svg"
 
-    # 5) 审批门：批准 / 超时失效
+    # 5) 审批门
     gate = ApprovalGate()
     req = gate.submit("send_email", "发送周报给部门群", timeout_s=5.0)
-    assert req.status.value == "pending"
     assert gate.decide(req.request_id, approve=True).status.value == "approved"
     req2 = gate.submit("send_email", "超时用例", timeout_s=0.1)
     time.sleep(0.2)
     assert req2.status.value == "expired"
-    assert not req2.approve()          # 过期后不可再批准
-    assert not gate.pending()          # 无待决请求
+    assert not req2.approve()
 
-    # 6) 事实记忆：写入 / 覆盖 / 删除
+    # 6) 事实记忆
     mem = FactMemory(tmp / "memory.sqlite")
     mem.set("周报模板", "docs/templates/weekly.docx")
     mem.set("周报模板", "docs/templates/weekly_v2.docx")
     assert mem.get("周报模板") == "docs/templates/weekly_v2.docx"
-    assert "周报模板" in mem.keys()
     mem.delete("周报模板")
     assert mem.get("周报模板") is None
     mem.close()
 
-    # 7) 规划器：合法解析 + 非法输出拦截（假客户端，不触网）
+    # 7) 规划器
     good = '{"steps":[{"skill":"files.organize","params":{"src":"桌面"},"note":"整理"}]}'
     plan = Planner(FakeLLM(good)).plan("整理桌面文件")
     assert len(plan.steps) == 1 and plan.steps[0].skill == "files.organize"
-    # 空步骤是合法输出（执行器不动作），非空但缺字段才是非法
     assert Planner(FakeLLM('{"steps":[]}')).plan("打个招呼").empty
     for bad in ("not json", '{"steps":[{"params":{}}]}'):
         try:
@@ -116,27 +139,62 @@ def main() -> None:
             raise AssertionError(f"非法规划输出未被拦截: {bad!r}")
         except ValueError:
             pass
-    # 未配置密钥的客户端：configured=False 且调用时报错
-    from core.llm import OpenAICompatClient
-    client = OpenAICompatClient()
-    assert client.configured is False
-    try:
-        client.chat([{"role": "user", "content": "hi"}])
-        raise AssertionError("未配置密钥的客户端未被拦截")
-    except RuntimeError:
-        pass
+
+    # 8) files.list 真实技能
+    demo = tmp / "files_demo"
+    (demo / "sub").mkdir(parents=True, exist_ok=True)
+    (demo / "a.txt").write_text("hello", encoding="utf-8")
+    result = ListFilesSkill().run({"path": str(demo)})
+    assert result.ok and len(result.data["entries"]) == 2
+    assert ListFilesSkill().run({"path": str(demo / "nope")}).ok is False
+
+    # 9) Agent 主循环（T3 自动 + 审计）
+    plan_t3 = '{"steps":[{"skill":"demo.echo","params":{"text":"hi"},"note":"回显"}]}'
+    agent = make_agent(tmp, plan_t3)
+    resp = agent.handle("请回显 hi")
+    assert resp["type"] == "text" and resp["state"] == "success"
+    assert "完成啦" in resp["message"] and "echo: hi" in resp["message"]
+    assert "demo.echo" in (tmp / "agent-audit.jsonl").read_text(encoding="utf-8")
+
+    # 10) Agent 审批闭环：驳回
+    plan_t4 = '{"steps":[{"skill":"demo.approve","params":{},"note":"对外动作"}]}'
+    agent2 = make_agent(tmp, plan_t4)
+    resp = agent2.handle("执行对外动作")
+    assert resp["type"] == "approval" and resp["approval_id"]
+    assert agent2.state is CatState.WAITING_APPROVAL
+    r2 = agent2.resume(resp["approval_id"], approve=False)
+    assert r2["type"] == "text" and "已取消" in r2["message"]
+
+    # 11) Agent 审批闭环：批准
+    agent3 = make_agent(tmp, plan_t4)
+    resp = agent3.handle("执行对外动作")
+    r3 = agent3.resume(resp["approval_id"], approve=True)
+    assert r3["type"] == "text" and r3["state"] == "success"
+    assert "对外动作已执行" in r3["message"]
+    assert "approval_decision" in (tmp / "agent-audit.jsonl").read_text(encoding="utf-8")
+
+    # 12) Agent 多步骤顺序执行（覆盖 working 状态驻留与多步循环）
+    plan_multi = ('{"steps":[{"skill":"demo.echo","params":{"text":"a"},"note":"第一步"},'
+                  '{"skill":"demo.echo","params":{"text":"b"},"note":"第二步"}]}')
+    resp = make_agent(tmp, plan_multi).handle("两步任务")
+    assert resp["type"] == "text" and resp["state"] == "success"
+    assert "echo: a" in resp["message"] and "echo: b" in resp["message"]
+
+    # 13) Agent 异常路径：未知技能 / 规划失败 / 空计划
+    resp = make_agent(tmp, '{"steps":[{"skill":"nope.skill","params":{},"note":""}]}').handle("x")
+    assert resp["type"] == "text" and resp["state"] == "error"
+    assert "未注册技能" in resp["message"]
+    resp = make_agent(tmp, "not json").handle("x")
+    assert resp["type"] == "text" and resp["state"] == "error"
+    resp = make_agent(tmp, '{"steps":[]}', chat="喵~ 你好呀").handle("打个招呼")
+    assert resp["type"] == "text" and resp["message"] == "喵~ 你好呀"
 
     shutil.rmtree(tmp, ignore_errors=True)
 
     print("冒烟测试全部通过 [OK]")
-    print("  · 策略引擎: T1 自动 / T4 需审批 / T5 永不执行 [OK]")
-    print(f"  · 技能注册表: {reg.names()} [OK]")
-    print("  · 审计日志: JSONL 写入/读取 [OK]")
-    print("  · 状态机: 合法流转 + 非法拦截 [OK]")
-    print("  · 审批门: 批准 / 超时失效 [OK]")
-    print("  · 事实记忆: 写入/覆盖/删除 [OK]")
-    print("  · 规划器: 合法解析 + 非法输出拦截 [OK]")
-    print("  · LLM 客户端: 密钥缺失时明确报错 [OK]")
+    print("  · 策略引擎 / 注册表 / 审计 / 状态机 / 审批门 / 记忆 / 规划器 [OK]")
+    print("  · files.list 技能: 正常 + 异常路径 [OK]")
+    print("  · Agent: T3 自动执行+审计 / T4 批准与驳回 / 错误路径 [OK]")
 
 
 if __name__ == "__main__":

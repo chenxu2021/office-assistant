@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>悠米 · 办公助理</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo">🐱</span>
+      <h1>悠米 · 办公助理</h1>
+    </div>
+    <div class="state-pill" id="statePill" data-state="idle">喵~ 待命中</div>
+  </header>
+  <main>
+    <section class="chat-panel">
+      <div class="messages" id="messages">
+        <div class="msg yuumi">喵~ 我是悠米，主人的办公助理。有什么任务尽管吩咐！</div>
+      </div>
+      <div class="composer">
+        <input id="input" placeholder="跟悠米说点什么，例如：列出工程目录的内容" />
+        <button id="send">发送</button>
+      </div>
+    </section>
+    <aside class="cat-panel">
+      <div class="cat-box">
+        <img id="cat" class="cat idle" src="/assets/nick-cat.svg" alt="悠米" />
+        <div class="bubble" id="bubble">喵~ 待命中</div>
+      </div>
+      <div class="skills">
+        <h2>已装载技能</h2>
+        <ul id="skillList"></ul>
+      </div>
+    </aside>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

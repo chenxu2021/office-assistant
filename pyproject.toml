@@ -4,7 +4,11 @@ version = "0.1.0"
 description = "悠米 · 办公助理 —— 蜜糖小猫数字员工工程"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.141.1",
+    "httpx>=0.28.1",
+    "openai>=3.0.0",
     "pyyaml>=6.0",   # 配置与信任策略解析
+    "uvicorn>=0.52.3",
 ]
 # P1 开发时补充：
 #   openai（DeepSeek API）、python-docx、openpyxl、python-pptx、
