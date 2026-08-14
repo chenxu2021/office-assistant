@@ -70,6 +70,9 @@ class Agent:
     def fact(self, key: str):
         return self._memory.get(key)
 
+    def audit_recent(self, n: int = 20) -> list[dict]:
+        return self._audit.recent(n)
+
     def handle(self, instruction: str) -> AgentResponse:
         if self._sm.state is CatState.WAITING_APPROVAL:
             return AgentResponse(

@@ -23,3 +23,17 @@ class AuditLog:
         with self._lock:
             with self._path.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+    def recent(self, n: int = 20) -> list[dict]:
+        """返回最近 n 条审计记录（供 GUI 动态面板展示，FR-8 可回溯）。"""
+        if not self._path.exists():
+            return []
+        with self._lock:
+            lines = self._path.read_text(encoding="utf-8").splitlines()
+        entries: list[dict] = []
+        for line in lines[-n:]:
+            try:
+                entries.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+        return entries

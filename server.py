@@ -79,6 +79,11 @@ def get_memory():
     return [{"key": k, "value": agent.fact(k)} for k in agent.memory_keys()]
 
 
+@app.get("/api/audit")
+def get_audit():
+    return agent.audit_recent(20)
+
+
 @app.post("/api/chat")
 def chat(body: dict):
     instruction = str((body or {}).get("instruction", "")).strip()

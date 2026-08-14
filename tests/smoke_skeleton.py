@@ -107,6 +107,7 @@ def main() -> None:
     log = AuditLog(tmp / "audit.jsonl")
     log.record(skill="demo.echo", trust_level="T3", action="echo", result="ok")
     assert "demo.echo" in (tmp / "audit.jsonl").read_text(encoding="utf-8")
+    assert len(log.recent(10)) == 1
 
     # 4) 状态机
     sm = StateMachine()

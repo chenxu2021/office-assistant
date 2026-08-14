@@ -112,9 +112,29 @@ async function loadMemory() {
   });
 }
 
+async function loadAudit() {
+  const entries = await fetch("/api/audit").then((x) => x.json());
+  const ul = document.getElementById("auditList");
+  ul.innerHTML = "";
+  if (!entries.length) {
+    const li = document.createElement("li");
+    li.textContent = "（暂无动态）";
+    ul.appendChild(li);
+    return;
+  }
+  entries.slice(-6).reverse().forEach((e) => {
+    const li = document.createElement("li");
+    const ts = (e.ts || "").slice(11, 19);
+    li.textContent = ts + " · " + (e.skill || e.action || "") +
+      " · " + (e.decision || e.result || "");
+    ul.appendChild(li);
+  });
+}
+
 function afterResponse(r) {
   setState(r.state || "idle");
   loadMemory();
+  loadAudit();
   if (r.state === "success" || r.state === "error") {
     setTimeout(() => setState("idle"), 3500);
   }
@@ -128,3 +148,4 @@ input.addEventListener("keydown", (e) => {
 setState("idle");
 loadSkills();
 loadMemory();
+loadAudit();
