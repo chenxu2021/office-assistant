@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <radialGradient id="catHead" cx="0.5" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#D9DCE0"/>
+      <stop offset="1" stop-color="#A9ADB3"/>
+    </radialGradient>
+    <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C9CCD1"/>
+      <stop offset="1" stop-color="#8F939A"/>
+    </linearGradient>
+    <radialGradient id="irisGrad" cx="0.5" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#F8D083"/>
+      <stop offset="0.6" stop-color="#E29A3F"/>
+      <stop offset="1" stop-color="#A85F1F"/>
+    </radialGradient>
+    <radialGradient id="bgGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#242C32" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#242C32" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="720" fill="#0A0A0C"/>
+  <circle cx="640" cy="360" r="340" fill="url(#bgGlow)"/>
+  <!-- 糖果色星光 -->
+  <path d="M 1050 172 L 1056.6 183.4 L 1068 190 L 1056.6 196.6 L 1050 208 L 1043.4 196.6 L 1032 190 L 1043.4 183.4 Z" fill="#8FD9C6" opacity="0.9"/>
+  <path d="M 185 218 C 180 210 170 210 168 218 C 166 226 175 233 185 241 C 195 233 204 226 202 218 C 200 210 190 210 185 218 Z" fill="#F7A8B8" opacity="0.9"/>
+  <path d="M 140 488 L 144.9 497.1 L 154 502 L 144.9 506.9 L 140 516 L 135.1 506.9 L 126 502 L 135.1 497.1 Z" fill="#F6D97C" opacity="0.85"/>
+  <path d="M 1115 546 C 1111 540 1103 540 1101 546 C 1099 552 1107 558 1115 565 C 1123 558 1131 552 1129 546 C 1127 540 1119 540 1115 546 Z" fill="#B9AEDC" opacity="0.85"/>
+  <circle cx="300" cy="120" r="4" fill="#F6C453" opacity="0.6"/>
+  <circle cx="980" cy="90" r="3.5" fill="#F7A8B8" opacity="0.6"/>
+  <circle cx="1180" cy="300" r="4" fill="#8FD9C6" opacity="0.5"/>
+  <circle cx="95" cy="350" r="3" fill="#B9AEDC" opacity="0.5"/>
+  <circle cx="1120" cy="660" r="3" fill="#F6D97C" opacity="0.5"/>
+  <circle cx="60" cy="240" r="2.5" fill="#F7A8B8" opacity="0.5"/>
+  <!-- 影子 -->
+  <ellipse cx="640" cy="686" rx="240" ry="15" fill="#000000" opacity="0.55"/>
+  <!-- 尾巴 + 薄荷色尾尖 -->
+  <path d="M 830 570 C 995 570 1020 430 942 382" stroke="#B4B7BC" stroke-width="46" fill="none" stroke-linecap="round"/>
+  <circle cx="942" cy="382" r="23" fill="#8FD9C6"/>
+  <circle cx="935" cy="375" r="7" fill="#FFFFFF" opacity="0.7"/>
+  <!-- 毛线球玩具 -->
+  <circle cx="240" cy="610" r="52" fill="#8FD9C6"/>
+  <path d="M 190 596 Q 240 555 290 600" stroke="#5FAE97" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M 192 622 Q 240 668 288 624" stroke="#5FAE97" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M 204 570 Q 252 610 274 654" stroke="#5FAE97" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M 280 572 Q 236 610 206 656" stroke="#5FAE97" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M 262 640 C 335 662 400 598 448 620" stroke="#8FD9C6" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <circle cx="222" cy="586" r="10" fill="#FFFFFF" opacity="0.5"/>
+  <circle cx="212" cy="578" r="4" fill="#FFFFFF" opacity="0.4"/>
+  <!-- 身体 -->
+  <ellipse cx="640" cy="568" rx="200" ry="132" fill="url(#bodyGrad)"/>
+  <ellipse cx="640" cy="622" rx="112" ry="74" fill="#F2F4F6"/>
+  <!-- 后爪 + 粉色肉垫 -->
+  <ellipse cx="518" cy="682" rx="58" ry="26" fill="#C8CBCF"/>
+  <ellipse cx="762" cy="682" rx="58" ry="26" fill="#C8CBCF"/>
+  <circle cx="492" cy="660" r="7" fill="#F7A8B8"/>
+  <circle cx="518" cy="657" r="7" fill="#F7A8B8"/>
+  <circle cx="544" cy="660" r="7" fill="#F7A8B8"/>
+  <circle cx="736" cy="660" r="7" fill="#F7A8B8"/>
+  <circle cx="762" cy="657" r="7" fill="#F7A8B8"/>
+  <circle cx="788" cy="660" r="7" fill="#F7A8B8"/>
+  <!-- 手臂 -->
+  <rect x="503" y="452" width="64" height="26" rx="13" transform="rotate(28 535 465)" fill="#B4B7BC"/>
+  <rect x="713" y="452" width="64" height="26" rx="13" transform="rotate(-28 745 465)" fill="#B4B7BC"/>
+  <!-- 耳朵 -->
+  <polygon points="478,222 412,52 598,182" fill="#B4B7BC"/>
+  <polygon points="802,222 868,52 682,182" fill="#B4B7BC"/>
+  <polygon points="493,196 452,98 572,180" fill="#F7A8B8"/>
+  <polygon points="787,196 828,98 708,180" fill="#F7A8B8"/>
+  <!-- 头 -->
+  <circle cx="640" cy="300" r="190" fill="url(#catHead)"/>
+  <ellipse cx="585" cy="220" rx="58" ry="34" transform="rotate(-18 585 220)" fill="#FFFFFF" opacity="0.1"/>
+  <!-- 额头：薰衣草条纹 + 粉色爱心 -->
+  <rect x="583" y="194" width="15" height="56" rx="7.5" fill="#B9AEDC"/>
+  <rect x="682" y="194" width="15" height="56" rx="7.5" fill="#B9AEDC"/>
+  <path d="M 640 222 C 634 213 621 213 619 222 C 617 231 627 238 640 247 C 653 238 663 231 661 222 C 659 213 646 213 640 222 Z" fill="#F7A8B8"/>
+  <circle cx="634" cy="220" r="3" fill="#FFFFFF" opacity="0.8"/>
+  <!-- 琥珀星星眼 -->
+  <ellipse cx="566" cy="308" rx="46" ry="56" fill="#23180F"/>
+  <ellipse cx="714" cy="308" rx="46" ry="56" fill="#23180F"/>
+  <ellipse cx="566" cy="308" rx="37" ry="48" fill="url(#irisGrad)"/>
+  <ellipse cx="714" cy="308" rx="37" ry="48" fill="url(#irisGrad)"/>
+  <ellipse cx="566" cy="308" rx="15" ry="27" fill="#1C1108"/>
+  <ellipse cx="714" cy="308" rx="15" ry="27" fill="#1C1108"/>
+  <circle cx="550" cy="284" r="12" fill="#FFFFFF"/>
+  <circle cx="581" cy="326" r="6" fill="#FFFFFF" opacity="0.85"/>
+  <circle cx="549" cy="318" r="3" fill="#FFFFFF" opacity="0.7"/>
+  <circle cx="698" cy="284" r="12" fill="#FFFFFF"/>
+  <circle cx="729" cy="326" r="6" fill="#FFFFFF" opacity="0.85"/>
+  <circle cx="697" cy="318" r="3" fill="#FFFFFF" opacity="0.7"/>
+  <path d="M 518 296 Q 566 232 614 298" stroke="#17171A" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <path d="M 666 298 Q 714 232 762 296" stroke="#17171A" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <!-- 腮红 -->
+  <ellipse cx="510" cy="376" rx="30" ry="16" fill="#F7A8B8" opacity="0.8"/>
+  <ellipse cx="770" cy="376" rx="30" ry="16" fill="#F7A8B8" opacity="0.8"/>
+  <circle cx="500" cy="370" r="4" fill="#FFFFFF" opacity="0.55"/>
+  <circle cx="760" cy="370" r="4" fill="#FFFFFF" opacity="0.55"/>
+  <!-- 鼻子 + ω嘴 -->
+  <polygon points="640,372 621,393 659,393" fill="#F2A0B0"/>
+  <path d="M 607 406 Q 622 424 640 408 Q 658 424 673 406" stroke="#8F5B52" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <!-- 胡须 -->
+  <line x1="522" y1="390" x2="396" y2="372" stroke="#D9DCE0" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+  <line x1="522" y1="412" x2="392" y2="420" stroke="#D9DCE0" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+  <line x1="758" y1="390" x2="884" y2="372" stroke="#D9DCE0" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+  <line x1="758" y1="412" x2="888" y2="420" stroke="#D9DCE0" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+  <!-- 托腮小爪 -->
+  <circle cx="484" cy="432" r="42" fill="#C8CBCF"/>
+  <circle cx="796" cy="432" r="42" fill="#C8CBCF"/>
+  <circle cx="463" cy="411" r="8" fill="#F7A8B8"/>
+  <circle cx="484" cy="402" r="8" fill="#F7A8B8"/>
+  <circle cx="505" cy="411" r="8" fill="#F7A8B8"/>
+  <ellipse cx="484" cy="438" rx="14" ry="10" fill="#F7A8B8"/>
+  <circle cx="775" cy="411" r="8" fill="#F7A8B8"/>
+  <circle cx="796" cy="402" r="8" fill="#F7A8B8"/>
+  <circle cx="817" cy="411" r="8" fill="#F7A8B8"/>
+  <ellipse cx="796" cy="438" rx="14" ry="10" fill="#F7A8B8"/>
+  <!-- 薄荷项圈 + 金铃铛 -->
+  <path d="M 524 470 Q 640 512 756 470" stroke="#8FD9C6" stroke-width="26" fill="none" stroke-linecap="round"/>
+  <circle cx="640" cy="502" r="21" fill="#F6C453"/>
+  <circle cx="640" cy="499" r="14" fill="none" stroke="#D9A63A" stroke-width="4"/>
+  <circle cx="632" cy="492" r="6" fill="#FFFFFF" opacity="0.8"/>
+  <line x1="633" y1="518" x2="647" y2="518" stroke="#B07D22" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="640" cy="523" r="5.5" fill="#B07D22"/>
+</svg>

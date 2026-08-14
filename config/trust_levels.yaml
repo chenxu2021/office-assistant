@@ -1,0 +1,34 @@
+# 信任分级策略 —— 工程核心安全边界（对应需求规格书 FR-8）
+# 每个技能在注册时声明 trust_level，权限引擎按此表拦截工具调用。
+trust_levels:
+  T1:
+    name: 只读查询
+    auto: true            # 无需审批自动执行
+    approval: false
+    audit: false
+    examples: ["联网搜索", "读取文件", "汇总信息"]
+  T2:
+    name: 内容草拟
+    auto: true
+    approval: false
+    audit: true
+    rollback: true        # 可回滚（先备份后写）
+    examples: ["写文档", "做表格", "做PPT"]
+  T3:
+    name: 内部操作
+    auto: true
+    approval: false
+    audit: true
+    rollback: true
+    examples: ["整理文件", "重命名", "归档"]
+  T4:
+    name: 对外动作
+    auto: false           # 必须挂起等待审批门确认
+    approval: true
+    audit: true
+    examples: ["发送邮件", "发送消息"]
+  T5:
+    name: 决策与授权
+    auto: never           # 永不自动执行
+    approval: never
+    examples: ["资金", "签名", "人事决策"]
