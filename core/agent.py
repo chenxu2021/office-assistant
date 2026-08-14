@@ -21,6 +21,9 @@ _PERSONA = (
     "戴着薄荷色项圈和金色铃铛的蜜糖小猫。回答简洁可爱，结论先行。"
 )
 
+_MEMORY_REMEMBER = ("记住", "记一下")
+_MEMORY_RECALL = ("回忆", "我记过", "记忆里", "查记忆")
+
 
 class AgentResponse(dict):
     """轻量响应载体：type/message/artifacts/approval_id/state。"""
@@ -61,11 +64,22 @@ class Agent:
     def pending_approvals(self):
         return self._gate.pending()
 
+    def memory_keys(self) -> list[str]:
+        return self._memory.keys()
+
+    def fact(self, key: str):
+        return self._memory.get(key)
+
     def handle(self, instruction: str) -> AgentResponse:
         if self._sm.state is CatState.WAITING_APPROVAL:
             return AgentResponse(
                 "text", "喵，还有一项操作等主人确认呢，先处理它好吗？",
                 state="waiting_approval")
+        stripped = instruction.strip()
+        if stripped.startswith(_MEMORY_REMEMBER):
+            return self._remember(stripped)
+        if stripped.startswith(_MEMORY_RECALL):
+            return self._recall(stripped)
         self._sm.transition(CatState.LISTENING)
         self._sm.transition(CatState.THINKING)
         try:
@@ -110,6 +124,38 @@ class Agent:
         return self._run_steps(steps, done, index, pre_approved=index)
 
     # ---- 内部 ----
+
+    def _remember(self, text: str) -> AgentResponse:
+        content = text
+        for prefix in _MEMORY_REMEMBER:
+            if text.startswith(prefix):
+                content = text[len(prefix):].lstrip("：:，, ").strip()
+                break
+        if not content:
+            return AgentResponse("text", "要记住什么呢？喵？", state="idle")
+        key = content[:16]
+        self._memory.set(key, content)
+        self._audit.record(action="memory_set", skill="memory", result=True)
+        return AgentResponse("text", f"记住啦！「{content}」已放进我的小本本。",
+                             state="success")
+
+    def _recall(self, text: str) -> AgentResponse:
+        keyword = ""
+        for prefix in _MEMORY_RECALL:
+            if text.startswith(prefix):
+                keyword = text[len(prefix):].lstrip("：:，, ").strip()
+                break
+        keys = self._memory.keys()
+        if not keys:
+            return AgentResponse("text", "我的小本本还是空的呢。", state="success")
+        if keyword and keyword not in ("什么", "全部", "所有", "一下"):
+            keys = [k for k in keys if keyword in k]
+        if not keys:
+            return AgentResponse("text", f"没有找到和「{keyword}」相关的记忆。",
+                                 state="success")
+        lines = [f"{i + 1}. {self._memory.get(k)}" for i, k in enumerate(keys)]
+        return AgentResponse("text", "我记过这些：\n" + "\n".join(lines),
+                             state="success")
 
     def _run_steps(self, steps, done: list[dict], start: int,
                    pre_approved: int | None = None) -> AgentResponse:

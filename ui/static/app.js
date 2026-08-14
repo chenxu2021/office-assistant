@@ -83,22 +83,41 @@ async function send() {
   afterResponse(r);
 }
 
-function afterResponse(r) {
-  setState(r.state || "idle");
-  if (r.state === "success" || r.state === "error") {
-    setTimeout(() => setState("idle"), 3500);
-  }
-}
-
 async function loadSkills() {
   const skills = await fetch("/api/skills").then((x) => x.json());
   const ul = document.getElementById("skillList");
+  ul.innerHTML = "";
   skills.forEach((s) => {
     const li = document.createElement("li");
     li.textContent = s.name + " · " + s.trust_level;
     li.title = s.description;
     ul.appendChild(li);
   });
+}
+
+async function loadMemory() {
+  const facts = await fetch("/api/memory").then((x) => x.json());
+  const ul = document.getElementById("memoryList");
+  ul.innerHTML = "";
+  if (!facts.length) {
+    const li = document.createElement("li");
+    li.textContent = "（空的）";
+    ul.appendChild(li);
+    return;
+  }
+  facts.forEach((f) => {
+    const li = document.createElement("li");
+    li.textContent = f.value;
+    ul.appendChild(li);
+  });
+}
+
+function afterResponse(r) {
+  setState(r.state || "idle");
+  loadMemory();
+  if (r.state === "success" || r.state === "error") {
+    setTimeout(() => setState("idle"), 3500);
+  }
 }
 
 sendBtn.addEventListener("click", send);
@@ -108,3 +127,4 @@ input.addEventListener("keydown", (e) => {
 
 setState("idle");
 loadSkills();
+loadMemory();

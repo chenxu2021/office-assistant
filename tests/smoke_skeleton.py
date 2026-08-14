@@ -253,6 +253,18 @@ def main() -> None:
     ev.rollback()
     assert not cal.exists()
 
+    # 18) 事实记忆接入 Agent（记住/回忆快路径，无需 LLM）
+    agent_mem = make_agent(tmp, "not json", chat="")
+    r = agent_mem.handle("记住：周报都用A模板")
+    assert r["type"] == "text" and r["state"] == "success"
+    assert agent_mem.handle("记住：客户王总偏好电话沟通")["state"] == "success"
+    r = agent_mem.handle("回忆：周报")
+    assert "周报都用A模板" in r["message"]
+    r = agent_mem.handle("我记过什么")
+    assert "王总" in r["message"] and "周报" in r["message"]
+    assert "没有找到" in agent_mem.handle("回忆：不存在的xyz")["message"]
+    assert agent_mem.handle("记住")["message"] == "要记住什么呢？喵？"
+
     for m in OPEN_MEMORIES:
         m.close()
     shutil.rmtree(tmp, ignore_errors=True)

@@ -74,6 +74,11 @@ def get_skills():
     return registry.describe()
 
 
+@app.get("/api/memory")
+def get_memory():
+    return [{"key": k, "value": agent.fact(k)} for k in agent.memory_keys()]
+
+
 @app.post("/api/chat")
 def chat(body: dict):
     instruction = str((body or {}).get("instruction", "")).strip()

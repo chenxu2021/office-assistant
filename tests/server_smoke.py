@@ -30,6 +30,7 @@ def main() -> None:
     skills = client.get("/api/skills").json()
     assert any(s["name"] == "files.list" for s in skills)
     assert isinstance(client.get("/api/approvals").json(), list)
+    assert isinstance(client.get("/api/memory").json(), list)
 
     # 空指令拦截
     r = client.post("/api/chat", json={"instruction": "  "}).json()
