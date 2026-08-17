@@ -54,6 +54,16 @@ class ApproveMeSkill(Skill):
         return SkillResult.success("对外动作已执行")
 
 
+class ContentSkill(Skill):
+    name = "demo.content"
+    description = "返回带内容的材料，用于总结提炼测试"
+    trust_level = "T1"
+    input_schema = {}
+
+    def run(self, params: dict) -> SkillResult:
+        return SkillResult.success("已读取材料", {"content": "合同金额100万元，签约方：星火科技"})
+
+
 class FakeLLM:
     """假 LLM 客户端：json_mode=True 返回规划 JSON，否则返回闲聊内容。"""
 
@@ -72,6 +82,7 @@ def make_agent(tmp: Path, plan_json: str, chat: str = "喵~") -> Agent:
     reg = SkillRegistry()
     reg.register(EchoSkill())
     reg.register(ApproveMeSkill())
+    reg.register(ContentSkill())
     reg.register(ListFilesSkill())
     mem = FactMemory(tmp / "agent-memory.sqlite")
     OPEN_MEMORIES.append(mem)
@@ -287,6 +298,17 @@ def main() -> None:
     assert "王总" in r["message"] and "周报" in r["message"]
     assert "没有找到" in agent_mem.handle("回忆：不存在的xyz")["message"]
     assert agent_mem.handle("记住")["message"] == "要记住什么呢？喵？"
+
+    # 19) 汇报层总结提炼：材料类结果走 LLM 总结；纯消息类保持原格式
+    agent_sum = make_agent(
+        tmp, '{"steps":[{"skill":"demo.content","params":{},"note":"读材料"}]}',
+        chat="结论：合同金额100万元，签约方星火科技")
+    resp = agent_sum.handle("读合同并提取关键信息")
+    assert resp["type"] == "text" and resp["state"] == "success"
+    assert resp["message"] == "结论：合同金额100万元，签约方星火科技"
+    resp2 = make_agent(tmp, '{"steps":[{"skill":"demo.echo","params":{"text":"hi"},"note":""}]}',
+                       chat="不该出现").handle("回显")
+    assert resp2["message"].startswith("完成啦")  # 无材料 → 不触发总结
 
     for m in OPEN_MEMORIES:
         m.close()

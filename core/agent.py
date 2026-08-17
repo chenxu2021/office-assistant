@@ -5,6 +5,8 @@
 """
 from __future__ import annotations
 
+import json
+
 from core.llm import LLMClient
 from core.memory import FactMemory
 from core.planner import Planner
@@ -23,6 +25,15 @@ _PERSONA = (
 
 _MEMORY_REMEMBER = ("记住", "记一下")
 _MEMORY_RECALL = ("回忆", "我记过", "记忆里", "查记忆")
+
+_SUMMARIZE_PROMPT = (
+    "你是悠米，主人的办公助理。根据下方技能执行结果，用简洁的中文回答主人指令。"
+    "要求：结论先行、要点分条；只依据给定材料，绝不编造；"
+    "材料不足以回答时如实说明缺什么。"
+)
+
+# 触发"基于材料总结"的数据字段
+_MATERIAL_KEYS = ("content", "items", "events", "entries")
 
 
 class AgentResponse(dict):
@@ -106,7 +117,8 @@ class Agent:
             self._sm.transition(CatState.IDLE)
             return AgentResponse("text", reply, state=final)
 
-        return self._run_steps(plan.steps, done=[], start=0)
+        return self._run_steps(plan.steps, done=[], start=0,
+                               instruction=instruction)
 
     def resume(self, request_id: str, approve: bool) -> AgentResponse:
         try:
@@ -125,17 +137,50 @@ class Agent:
         except KeyError:
             return AgentResponse("text", "该审批的待办上下文已丢失", state="idle")
         self._sm.transition(CatState.WORKING)
-        return self._run_steps(steps, done, index, pre_approved=index)
+        return self._run_steps(steps, done, index, pre_approved=index,
+                               instruction="")
 
     # ---- 内部 ----
 
     @staticmethod
     def _env_hint() -> str:
-        """给规划器的环境上下文：用户目录/桌面路径/工作目录。"""
+        """给规划器的环境上下文：用户目录/桌面路径/工作目录 + 桌面文件清单。"""
         from pathlib import Path
         home = Path.home()
-        return (f"用户主目录：{home}；桌面通常位于 {home}/Desktop 或 "
+        desktop = home / "Desktop"
+        hint = (f"用户主目录：{home}；桌面通常位于 {desktop} 或 "
                 f"{home}/OneDrive/Desktop；悠米工作目录：{Path.cwd()}")
+        try:
+            names = [p.name for p in sorted(desktop.iterdir())][:30]
+            if names:
+                hint += "\n桌面当前文件（前30项）：" + "、".join(names)
+        except OSError:
+            pass
+        return hint
+
+    @staticmethod
+    def _has_material(results: list[dict]) -> bool:
+        return any(r.get("data") and any(
+            k in (r["data"] or {}) for k in _MATERIAL_KEYS) for r in results)
+
+    def _summarize(self, instruction: str, results: list[dict]) -> str:
+        """汇报层：把技能产出材料交给模型，按主人指令作答。"""
+        material = []
+        for r in results:
+            material.append(f"[{r['skill']}] {r['message']}")
+            data = r.get("data") or {}
+            if isinstance(data.get("content"), str):
+                material.append(f"内容：\n{data['content'][:3500]}")
+            for key in ("items", "events", "entries"):
+                if isinstance(data.get(key), list):
+                    material.append(
+                        f"{key}：\n" + json.dumps(data[key], ensure_ascii=False)[:3500])
+        user = f"主人指令：{instruction}\n\n技能执行结果：\n" + "\n\n".join(material)
+        resp = self._llm.chat([
+            {"role": "system", "content": _SUMMARIZE_PROMPT},
+            {"role": "user", "content": user},
+        ])
+        return resp.content.strip() or self._format(results)
 
     def _remember(self, text: str) -> AgentResponse:
         content = text
@@ -170,7 +215,8 @@ class Agent:
                              state="success")
 
     def _run_steps(self, steps, done: list[dict], start: int,
-                   pre_approved: int | None = None) -> AgentResponse:
+                   pre_approved: int | None = None,
+                   instruction: str = "") -> AgentResponse:
         results: list[dict] = list(done)
         if self._sm.state is not CatState.WORKING:
             self._sm.transition(CatState.WORKING)
@@ -205,7 +251,14 @@ class Agent:
                                     f"技能 {step.skill} 失败：{result.message}")
         artifacts = [a for r in results if r.get("data")
                      for a in (r["data"].get("artifacts") or [])]
-        return self._finish("success", self._format(results), artifacts)
+        if self._has_material(results):
+            try:
+                message = self._summarize(instruction, results)
+            except Exception:  # noqa: BLE001 —— 总结失败降级为原始汇报
+                message = self._format(results)
+        else:
+            message = self._format(results)
+        return self._finish("success", message, artifacts)
 
     def _finish(self, state: str, message: str,
                 artifacts: list | None = None) -> AgentResponse:
