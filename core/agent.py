@@ -52,7 +52,8 @@ class Agent:
         self._gate = gate
         self._audit = audit
         self._memory = memory
-        self._planner = Planner(llm, skill_catalog=self._registry.describe)
+        self._planner = Planner(llm, skill_catalog=self._registry.describe,
+                                context=self._env_hint())
         self._sm = sm or StateMachine()
         # approval_id -> (steps, done_results, step_index)
         self._pending: dict[str, tuple[list, list[dict], int]] = {}
@@ -127,6 +128,14 @@ class Agent:
         return self._run_steps(steps, done, index, pre_approved=index)
 
     # ---- 内部 ----
+
+    @staticmethod
+    def _env_hint() -> str:
+        """给规划器的环境上下文：用户目录/桌面路径/工作目录。"""
+        from pathlib import Path
+        home = Path.home()
+        return (f"用户主目录：{home}；桌面通常位于 {home}/Desktop 或 "
+                f"{home}/OneDrive/Desktop；悠米工作目录：{Path.cwd()}")
 
     def _remember(self, text: str) -> AgentResponse:
         content = text

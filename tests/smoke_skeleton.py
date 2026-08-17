@@ -26,6 +26,7 @@ from skills.calendar.add import AddEventSkill          # noqa: E402
 from skills.calendar.today import TodayEventsSkill     # noqa: E402
 from skills.documents.read import ReadDocumentSkill    # noqa: E402
 from skills.documents.write import WriteDocumentSkill  # noqa: E402
+from skills.files.copy import CopyFileSkill           # noqa: E402
 from skills.files.list import ListFilesSkill           # noqa: E402
 from skills.files.organize import OrganizeFilesSkill   # noqa: E402
 from skills.registry import SkillRegistry              # noqa: E402
@@ -243,6 +244,23 @@ def main() -> None:
     assert (inbox / "pdf" / "c.pdf").exists()
     o.rollback()
     assert (inbox / "a.txt").exists() and not (inbox / "txt").exists()
+
+    # 16b) files.copy 备份 + 回滚 + 重名时间戳
+    src_file = tmp / "src" / "报告.xlsx"
+    src_file.parent.mkdir()
+    src_file.write_text("data", encoding="utf-8")
+    c = CopyFileSkill().run({"src": str(src_file),
+                             "dst_dir": str(tmp / "backup")})
+    assert c.ok and (tmp / "backup" / "报告.xlsx").exists()
+    c.rollback()
+    assert not (tmp / "backup" / "报告.xlsx").exists()
+    c2 = CopyFileSkill().run({"src": str(src_file),
+                              "dst_dir": str(tmp / "backup")})
+    c3 = CopyFileSkill().run({"src": str(src_file),
+                              "dst_dir": str(tmp / "backup")})
+    names = [p.name for p in (tmp / "backup").iterdir()]
+    assert len(names) == 2 and names[0] != names[1]  # 重名自动加时间戳
+    assert CopyFileSkill().run({"src": str(tmp / "nope.xlsx")}).ok is False
 
     # 17) calendar 添加日程 + 今日查询 + 回滚
     cal = tmp / "calendar.ics"

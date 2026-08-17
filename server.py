@@ -21,6 +21,7 @@ from skills.calendar.add import AddEventSkill
 from skills.calendar.today import TodayEventsSkill
 from skills.documents.read import ReadDocumentSkill
 from skills.documents.write import WriteDocumentSkill
+from skills.files.copy import CopyFileSkill
 from skills.files.list import ListFilesSkill
 from skills.files.organize import OrganizeFilesSkill
 from skills.registry import SkillRegistry
@@ -34,6 +35,7 @@ registry = SkillRegistry()
 for skill in (
     ListFilesSkill(),
     OrganizeFilesSkill(),
+    CopyFileSkill(),
     ReadDocumentSkill(),
     WriteDocumentSkill(),
     AnalyzeSpreadsheetSkill(),

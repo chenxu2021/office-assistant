@@ -36,12 +36,16 @@ class Plan:
 
 class Planner:
     def __init__(self, llm: LLMClient,
-                 skill_catalog: Callable[[], list[dict]] | None = None) -> None:
+                 skill_catalog: Callable[[], list[dict]] | None = None,
+                 context: str = "") -> None:
         self._llm = llm
         self._catalog = skill_catalog
+        self._context = context
 
     def plan(self, instruction: str) -> Plan:
         system = _SYSTEM_PROMPT
+        if self._context:
+            system += "\n主人环境信息：\n" + self._context
         if self._catalog:
             catalog = self._catalog()
             system += ("\n可用技能清单：\n"
