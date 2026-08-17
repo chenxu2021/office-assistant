@@ -218,6 +218,10 @@ def main() -> None:
     assert doc_path.with_suffix(".md.bak").exists()
     r2.rollback()
     assert doc_path.read_text(encoding="utf-8") == original
+    # pdf 错误路径：伪装 pdf 应优雅失败而非崩溃
+    fake_pdf = tmp / "fake.pdf"
+    fake_pdf.write_text("not a pdf", encoding="utf-8")
+    assert ReadDocumentSkill().run({"path": str(fake_pdf)}).ok is False
 
     # 15) spreadsheet 分析 + 分组 + 产物回滚
     csv_path = tmp / "sales.csv"
